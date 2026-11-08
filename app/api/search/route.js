@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { products } from "../../products";
+import { db } from "../../../lib/db";
 
 const categories = ["All", "Market fresh", "Style", "Beauty", "Home", "Tech", "Naija made"];
 
@@ -36,7 +37,29 @@ export async function POST(request) {
     );
   }
 
-  const candidates = products.filter((product) => matchesCategory(product, category));
+  let sellerProducts;
+  try {
+    const result = await db.query(
+      `SELECT p.id, p.name, s.display_name AS seller, p.category, p.list_price_ngn AS price
+       FROM products p
+       JOIN sellers s ON s.id = p.seller_id
+       WHERE p.status = 'active' AND s.status = 'approved'
+       ORDER BY p.created_at DESC LIMIT 50`,
+    );
+    sellerProducts = result.rows.map((product) => ({
+      ...product,
+      price: Number(product.price),
+    }));
+  } catch (error) {
+    console.error("Could not load live products for AI search.", error?.code || "unknown");
+    return NextResponse.json(
+      { error: "The live catalog is temporarily unavailable." },
+      { status: 503 },
+    );
+  }
+  const candidates = [...products, ...sellerProducts].filter((product) =>
+    matchesCategory(product, category),
+  );
   const allowedIds = new Set(candidates.map((product) => product.id));
 
   let completion;

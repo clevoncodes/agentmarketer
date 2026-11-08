@@ -45,6 +45,8 @@ function parseOfferAmount(text) {
 }
 
 export default function HomePage() {
+  const [catalogProducts, setCatalogProducts] = useState(products);
+  const [catalogError, setCatalogError] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [aiProductIds, setAiProductIds] = useState(null);
@@ -69,9 +71,9 @@ export default function HomePage() {
     const query = search.trim().toLowerCase();
     const searchProducts = aiProductIds
       ? aiProductIds
-          .map((id) => products.find((product) => product.id === id))
+          .map((id) => catalogProducts.find((product) => product.id === id))
           .filter(Boolean)
-      : products;
+      : catalogProducts;
     return searchProducts.filter((product) => {
       const matchesFilter =
         activeFilter === "All" ||
@@ -84,7 +86,27 @@ export default function HomePage() {
           .includes(query);
       return matchesFilter && matchesQuery;
     });
-  }, [activeFilter, aiProductIds, search]);
+  }, [activeFilter, aiProductIds, catalogProducts, search]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/catalog/products")
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Seller listings are unavailable.");
+        if (active && Array.isArray(data.products)) {
+          setCatalogProducts([...products, ...data.products.filter((product) => product.image)]);
+          setCatalogError("");
+        }
+      })
+      .catch((error) => {
+        if (!active) return;
+        setCatalogError(error instanceof Error ? error.message : "Seller listings are unavailable.");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function showToast(message) {
     setToast(message);
@@ -98,12 +120,12 @@ export default function HomePage() {
     setOfferError("");
     setOfferCount(0);
     setEnded(false);
-    setMessages([
-      {
-        sender: "agent",
-        text: `Hi! Thanks for checking out ${product.name}. It’s listed at ${formatNaira(product.price)}. What price did you have in mind? Let’s see if we can agree.`,
-      },
-    ]);
+    setMessages([{
+      sender: "agent",
+      text: product.isSellerListing
+        ? `This item is listed by ${product.seller} at ${formatNaira(product.price)}. Live seller negotiation and checkout are not connected yet, so this demo will not send your message to the seller or create an order.`
+        : `Hi! Thanks for checking out ${product.name}. It’s listed at ${formatNaira(product.price)}. What price did you have in mind? Let’s see if we can agree.`,
+    }]);
   }
 
   function closeNegotiation() {
@@ -118,6 +140,18 @@ export default function HomePage() {
     if (!buyerMessage) {
       setOfferError("Tell Oja your offer or ask what price I can do.");
       offerRef.current?.focus();
+      return;
+    }
+
+    if (activeProduct.isSellerListing) {
+      setMessages([
+        ...messages,
+        { sender: "user", text: buyerMessage },
+        { sender: "agent", text: "Thanks for your interest. This demo does not send offers to the seller or process checkout yet." },
+      ]);
+      setOffer("");
+      setOfferError("");
+      setEnded(true);
       return;
     }
 
@@ -332,9 +366,9 @@ export default function HomePage() {
               <span><small>SHOPPING IN</small><strong>Lagos, Nigeria</strong></span>
               <span className="chevron" aria-hidden="true">⌄</span>
             </button>
-            <button className="icon-button profile-button" type="button" aria-label="Account" onClick={() => showToast("Shop as a guest for now — accounts are coming soon.")}>
+            <a className="icon-button profile-button" href="/account" aria-label="Account">
               <span className="outline-icon" aria-hidden="true">♙</span>
-            </button>
+            </a>
             <button className="icon-button cart-button" type="button" aria-label="Shopping bag" onClick={() => showToast(cartCount ? `${cartCount} ${cartCount === 1 ? "item" : "items"} in your bag. Checkout is coming soon.` : "Your bag is waiting for a good find.")}>
               <span className="outline-icon" aria-hidden="true">▱</span>
               <span className="cart-count">{cartCount}</span>
@@ -417,13 +451,16 @@ export default function HomePage() {
                   : `${searchError} Showing keyword matches instead.`}
             </p>
           )}
+          {catalogError && <p className="search-assistant-status" role="status">{catalogError}</p>}
           <div className="product-grid" aria-live="polite">
             {visibleProducts.map((product) => {
               const saved = favorites.has(product.id);
               return (
                 <article className="product-card" key={product.id}>
                   <div className="product-image-wrap">
-                    <Image className="product-image" src={product.image} alt={product.name} fill sizes="(max-width: 600px) 50vw, (max-width: 900px) 33vw, 25vw" />
+                    {product.isSellerListing
+                      ? <img className="product-image" src={product.image} alt={product.name} />
+                      : <Image className="product-image" src={product.image} alt={product.name} fill sizes="(max-width: 600px) 50vw, (max-width: 900px) 33vw, 25vw" />}
                     <span className="product-badge">{product.badge}</span>
                     <button className={`favorite-button ${saved ? "saved" : ""}`} type="button" aria-label={`${saved ? "Remove" : "Save"} ${product.name}`} aria-pressed={saved} onClick={() => toggleFavorite(product)}>{saved ? "♥" : "♡"}</button>
                   </div>
@@ -435,7 +472,7 @@ export default function HomePage() {
                       <span className="rating"><span>★</span> {product.rating} ({product.reviews})</span>
                     </div>
                     <div className="product-actions">
-                      <button className="bargain-button" type="button" onClick={() => openNegotiation(product)}>Bargain with Oja <span aria-hidden="true">↗</span></button>
+                      <button className="bargain-button" type="button" onClick={() => openNegotiation(product)}>{product.isSellerListing ? "Ask about this item" : "Bargain with Oja"} <span aria-hidden="true">↗</span></button>
                       <button className="add-button" type="button" aria-label={`Add ${product.name} to bag`} onClick={() => { setCartCount((count) => count + 1); showToast("Added to your bag. Nice find!"); }}>+</button>
                     </div>
                   </div>
@@ -458,7 +495,7 @@ export default function HomePage() {
             <div className="eyebrow">FOR THE PEOPLE WHO MAKE IT HAPPEN</div>
             <h2>Your hustle<br />deserves a <span>good market.</span></h2>
             <p>Bring your best to Oja. Meet new customers, set your own prices, and let your bargaining agent handle the back-and-forth.</p>
-            <button className="button button-dark" type="button" onClick={() => showToast("Seller onboarding is coming soon. Tell us about your hustle at hello@oja.market.")}>Meet Oja for sellers <span aria-hidden="true">↗</span></button>
+            <a className="button button-dark" href="/seller">Meet Oja for sellers <span aria-hidden="true">↗</span></a>
           </div>
           <div className="seller-banner-visual">
             <Image src="https://images.unsplash.com/photo-1579113800032-c38bd7635818?w=1000&auto=format&fit=crop&q=85" alt="Colourful fresh ingredients ready for market" fill sizes="(max-width: 600px) 100vw, 50vw" />
