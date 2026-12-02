@@ -226,6 +226,16 @@ export default function SellerDashboard() {
             {data.seller.rejection_reason && <p className="form-error full-field"><strong>Review notes:</strong> {data.seller.rejection_reason}</p>}
           </section>
 
+          <section className="admin-stats-grid seller-stats-grid">
+            {[
+              ["Items listed", data.stats.total_products],
+              ["Active orders", data.stats.active_orders],
+              ["Paid sales", `₦${Number(data.stats.paid_sales).toLocaleString("en-NG")}`],
+            ].map(([label, value]) => (
+              <article className="admin-stat" key={label}><span>{label}</span><strong>{value}</strong></article>
+            ))}
+          </section>
+
           {data.seller.status !== "approved" && (
             <section className="dashboard-panel">
               <div className="panel-title-row"><div><p className="dashboard-eyebrow">SELLER VERIFICATION</p><h2>Documents we need</h2></div><span className="private-badge">Private review only</span></div>

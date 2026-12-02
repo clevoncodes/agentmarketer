@@ -312,7 +312,7 @@ h1, h2, h3, p { margin-top: 0; }
 .account-card > .dashboard-muted { margin-bottom: 24px; }
 .compact-form { margin-top: 30px; padding-top: 24px; border-top: 1px solid var(--line); }
 .compact-form h2 { margin-bottom: 3px; font-size: 18px; }
-.dashboard-link-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 22px; }
+.dashboard-link-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; margin-top: 22px; }
 .dashboard-link-card { display: grid; gap: 5px; padding: 16px; border: 1px solid var(--line); border-radius: 6px; background: #fbfcf9; }
 .dashboard-link-card strong { color: var(--green); font-size: 13px; }
 .dashboard-link-card span { color: var(--muted); font-size: 11px; line-height: 1.5; }
@@ -356,6 +356,7 @@ h1, h2, h3, p { margin-top: 0; }
 .review-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
 .request-reason { margin: 13px 0; color: #576253; font-size: 13px; line-height: 1.6; white-space: pre-wrap; }
 .admin-stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+.seller-stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .admin-stat { display: grid; gap: 8px; padding: 17px; border: 1px solid var(--line); border-radius: 7px; background: #fff; }
 .admin-stat span { color: var(--muted); font-size: 11px; }
 .admin-stat strong { color: var(--green); font: 800 27px "Manrope", sans-serif; }
@@ -368,6 +369,7 @@ h1, h2, h3, p { margin-top: 0; }
   .dashboard-topbar nav { gap: 11px; font-size: 10px; }
   .dashboard-form-grid, .verification-grid, .document-review-grid { grid-template-columns: 1fr; }
   .admin-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .seller-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .listing-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
   .listing-row > .status-pill { grid-column: 1 / -1; }
   .dashboard-link-grid { grid-template-columns: 1fr; }

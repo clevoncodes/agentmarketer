@@ -14,14 +14,17 @@ does not recreate or overwrite existing tables. The schema provides the
 foundation for accounts and roles, sellers, products, bargaining sessions and
 messages, orders, payments, disputes, platform settings, and admin audit logs.
 
-## Seller and admin dashboards
+## Buyer, seller, and admin dashboards
 
-The app includes email/password accounts, a seller dashboard, and a role-protected admin dashboard.
+The app includes email/password accounts, a buyer dashboard, a seller dashboard, and a role-protected admin dashboard. They use the existing Neon PostgreSQL database; no additional service or payment integration is needed to view dashboard data.
 
 - Visit `/account` to create an account or sign in.
+- Visit `/buyer` to review orders, active order totals, paid totals, and bargaining sessions associated with your account.
 - Visit `/seller` to apply, upload a store photo, CAC document and identity card, then list items with photos, condition, description, price, stock, delivery options and other details.
 - Visit `/admin` to review seller documents and applications, accept or reject admin enrollment requests, and investigate or resolve disputes.
-- Seller ownership and admin roles are checked in the API. Admin decisions are recorded in `audit_logs`.
+- Buyer data is scoped to the signed-in account; seller ownership and admin roles are checked in the API. Admin decisions are recorded in `audit_logs`.
+
+The database is already configured through `NEONDB` (or `DATABASE_URL`). Neon requires a project/account and connection URL. Buyer and admin dashboard reads do not need file storage. Seller identity and product-photo uploads require the separately configured private R2 bucket described below.
 
 ### Configure private uploads
 

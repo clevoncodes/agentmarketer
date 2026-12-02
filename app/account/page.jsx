@@ -100,6 +100,7 @@ export default function AccountPage() {
             {message && <p className="form-success" role="status">{message}</p>}
             {error && <p className="form-error" role="alert">{error}</p>}
             <div className="dashboard-link-grid">
+              <Link className="dashboard-link-card" href="/buyer"><strong>Buyer dashboard</strong><span>Track your orders and bargaining conversations</span></Link>
               <Link className="dashboard-link-card" href="/seller"><strong>Seller dashboard</strong><span>Apply to sell, manage listings and orders</span></Link>
               {(user.roles.includes("admin") || user.roles.includes("chief")) && <Link className="dashboard-link-card" href="/admin"><strong>Admin dashboard</strong><span>Review sellers, admin requests and disputes</span></Link>}
             </div>

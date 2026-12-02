@@ -31,8 +31,8 @@ export async function POST(request) {
     await client.query("BEGIN");
     await client.query(
       `INSERT INTO users (id, auth_provider, auth_provider_user_id, email, display_name, password_hash)
-       VALUES ($1, 'local', $1, $2, $3, $4)`,
-      [userId, email, name, passwordHash],
+       VALUES ($1, 'local', $2, $3, $4, $5)`,
+      [userId, userId, email, name, passwordHash],
     );
     await client.query("INSERT INTO user_roles (user_id, role) VALUES ($1, 'buyer')", [
       userId,

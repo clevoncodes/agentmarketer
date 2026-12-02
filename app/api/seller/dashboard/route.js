@@ -18,7 +18,7 @@ export async function GET() {
     const seller = sellerResult.rows[0];
     if (!seller) return NextResponse.json({ seller: null, documents: [], products: [] });
 
-    const [documents, products, orders] = await Promise.all([
+    const [documents, products, orders, stats] = await Promise.all([
       db.query(
         `SELECT id, document_type, status, review_note, created_at
          FROM seller_verification_documents WHERE seller_id = $1
@@ -36,6 +36,18 @@ export async function GET() {
       db.query(
         `SELECT id, quantity, total_amount_ngn, status, created_at
          FROM orders WHERE seller_id = $1 ORDER BY created_at DESC LIMIT 20`,
+        [seller.id],
+      ),
+      db.query(
+        `SELECT
+          (SELECT count(*)::int FROM products WHERE seller_id = $1) AS total_products,
+          (SELECT count(*)::int FROM orders
+           WHERE seller_id = $1
+             AND status IN ('pending_payment', 'paid', 'processing')) AS active_orders,
+          (SELECT COALESCE(sum(total_amount_ngn), 0)::numeric(12, 2)
+           FROM orders
+           WHERE seller_id = $1
+             AND status IN ('paid', 'processing', 'fulfilled')) AS paid_sales`,
         [seller.id],
       ),
     ]);
@@ -65,6 +77,7 @@ export async function GET() {
       documents: documents.rows,
       products: sellerProducts,
       orders: orders.rows,
+      stats: stats.rows[0],
     });
   } catch (error) {
     console.error("Could not load seller dashboard.", error?.code || "unknown");
